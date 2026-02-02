@@ -24,6 +24,7 @@
 package com.computerseekho.api.dto.request;
 
 import lombok.Data;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -39,7 +40,7 @@ public class CourseCreateRequestDTO {
     private LocalDate courseFeesTo;
     private String courseSyllabus;
     private String ageGrpType;        // Adult / Kids / All Ages
-    private String coverPhoto;
+    private MultipartFile coverPhoto;
     private Integer videoId;
 }
 

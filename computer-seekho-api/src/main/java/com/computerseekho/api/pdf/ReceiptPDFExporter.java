@@ -17,7 +17,7 @@ public class ReceiptPDFExporter {
         this.data = data;
     }
 
-    // ✅ 1) Existing Method - Download PDF
+    //  Existing Method - Download PDF
     public void export(HttpServletResponse response) throws DocumentException, IOException {
 
         Document document = new Document(PageSize.A4);
@@ -29,7 +29,7 @@ public class ReceiptPDFExporter {
         document.close();
     }
 
-    // ✅ 2) New Method - Generate PDF as byte[] (for Email)
+    //  New Method - Generate PDF as byte[] (for Email)
     public byte[] generatePdf() throws Exception {
 
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
@@ -45,7 +45,7 @@ public class ReceiptPDFExporter {
         return outputStream.toByteArray();
     }
 
-    // ✅ Common PDF Content (Reusable)
+    // Common PDF Content (Reusable)
     private void buildPdf(Document document) throws DocumentException {
 
         Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16);

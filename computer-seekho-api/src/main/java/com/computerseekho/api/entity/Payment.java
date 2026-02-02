@@ -24,6 +24,8 @@ public class Payment {
     @Column(name = "payment_type_id", nullable = false)
     private Integer paymentTypeId; // FK to payment_type_master
 
+//    @ManyToMany
+//    @JoinColumn(name = "payment_type_id")
     @Column(name = "payment_date", nullable = false)
     private LocalDate paymentDate;
 

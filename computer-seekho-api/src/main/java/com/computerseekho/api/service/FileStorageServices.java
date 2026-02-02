@@ -13,132 +13,72 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
+
 @Service
 public class FileStorageServices {
 
-    private final Path fileStorageLocation;
+    private final Path baseUploadPath;
 
     @Autowired
-    public FileStorageServices(FileStorageProperties fileStorageProperties) {
-        this.fileStorageLocation = Paths.get(fileStorageProperties.getUploadDir())
+    public FileStorageServices(FileStorageProperties properties) {
+        this.baseUploadPath = Paths.get(properties.getUploadDir())
                 .toAbsolutePath().normalize();
 
         try {
-            // CREATE DIRECTORY IF NOT EXISTS
-            Files.createDirectories(this.fileStorageLocation);
-            System.out.println("✅ File storage directory created/verified at: " + this.fileStorageLocation);
+            Files.createDirectories(this.baseUploadPath);
+            System.out.println("✅ Upload base folder: " + this.baseUploadPath);
         } catch (Exception ex) {
-            System.err.println("❌ ERROR: Could not create upload directory!");
-            ex.printStackTrace();
-            throw new RuntimeException("Could not create the directory where the uploaded files will be stored.", ex);
+            throw new RuntimeException("Could not create upload directory", ex);
         }
     }
 
-    /**
-     * Store file with name mangling
-     * Format: staff_{username}_{timestamp}_{uuid}.{extension}
-     */
-    public String storeStaffImage(MultipartFile file, String staffUsername) {
+    private String storeFile(MultipartFile file, String folder, String fileName) {
         try {
-            // CHECK IF FILE IS NULL OR EMPTY
-            if (file == null || file.isEmpty()) {
-                System.out.println("⚠️ No file uploaded, returning null");
-                return null;
-            }
+            Path folderPath = baseUploadPath.resolve(folder);
+            Files.createDirectories(folderPath);
 
-            // Get original filename and extension
-            String originalFilename = StringUtils.cleanPath(file.getOriginalFilename());
-            System.out.println("📁 Original filename: " + originalFilename);
-
-            String fileExtension = "";
-
-            if (originalFilename.contains(".")) {
-                fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
-            }
-
-            System.out.println("📝 File extension: " + fileExtension);
-
-            // Validate file extension
-            if (!isValidImageExtension(fileExtension)) {
-                throw new RuntimeException("Invalid file type. Only JPG, JPEG, PNG allowed. Got: " + fileExtension);
-            }
-
-            // Generate unique filename: staff_{username}_{timestamp}_{uuid}.{ext}
-            String timestamp = String.valueOf(System.currentTimeMillis());
-            String uniqueId = UUID.randomUUID().toString().substring(0, 8);
-            String newFilename = "staff_" + staffUsername + "_" + timestamp + "_" + uniqueId + fileExtension;
-
-            System.out.println("🆕 New filename: " + newFilename);
-
-            // Check for invalid characters
-            if (newFilename.contains("..")) {
-                throw new RuntimeException("Filename contains invalid path sequence " + newFilename);
-            }
-
-            // Copy file to the target location
-            Path targetLocation = this.fileStorageLocation.resolve(newFilename);
-            System.out.println("📍 Target location: " + targetLocation);
-
+            Path targetLocation = folderPath.resolve(fileName);
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
 
-            System.out.println("✅ File saved successfully!");
+            return "/uploads/" + folder + "/" + fileName;
 
-            // Return relative path for database storage
-            String photoUrl = "/assets/staff/" + newFilename;
-            System.out.println("🔗 Photo URL: " + photoUrl);
-
-            return photoUrl;
-
-        } catch (IOException ex) {
-            System.err.println("❌ ERROR: Failed to store file");
-            ex.printStackTrace();
-            throw new RuntimeException("Could not store file. Please try again!", ex);
+        } catch (IOException e) {
+            throw new RuntimeException("File upload failed", e);
         }
     }
 
-    /**
-     * Delete staff image file
-     */
-    public boolean deleteStaffImage(String photoUrl) {
-        try {
-            if (photoUrl == null || photoUrl.isEmpty()) {
-                return false;
-            }
-
-            // Extract filename from URL
-            String filename = photoUrl.substring(photoUrl.lastIndexOf("/") + 1);
-            Path filePath = this.fileStorageLocation.resolve(filename).normalize();
-
-            return Files.deleteIfExists(filePath);
-        } catch (IOException ex) {
-            System.err.println("❌ ERROR: Failed to delete file");
-            ex.printStackTrace();
-            return false;
-        }
+    // Staff image
+    public String storeStaffImage(MultipartFile file, String staffUsername) {
+        String extension = getExtension(file);
+        String fileName = "staff_" + staffUsername + "_" + System.currentTimeMillis() + extension;
+        return storeFile(file, "staff", fileName);
     }
 
-    /**
-     * Validate image file extension
-     */
-    private boolean isValidImageExtension(String extension) {
-        String ext = extension.toLowerCase();
-        return ext.equals(".jpg") || ext.equals(".jpeg") || ext.equals(".png");
+    //Course image
+    public String storeCourseImage(MultipartFile file, String courseName) {
+        String extension = getExtension(file);
+        String fileName = "course_" + courseName.replaceAll("\\s+", "_") + "_" + System.currentTimeMillis() + extension;
+        return storeFile(file, "courses", fileName);
     }
 
-    /**
-     * Get file size in MB
-     */
-    public double getFileSizeInMB(MultipartFile file) {
-        return (double) file.getSize() / (1024 * 1024);
+    // Batch image
+    public String storeBatchImage(MultipartFile file, String batchName) {
+        String extension = getExtension(file);
+        String fileName = "batch_" + batchName.replaceAll("\\s+", "_") + "_" + System.currentTimeMillis() + extension;
+        return storeFile(file, "batches", fileName);
     }
 
-    /**
-     * Validate file size (max 5MB)
-     */
+    private String getExtension(MultipartFile file) {
+        String original = StringUtils.cleanPath(file.getOriginalFilename());
+        return original.contains(".") ? original.substring(original.lastIndexOf(".")) : "";
+    }
+
     public boolean isValidFileSize(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            return true; // Allow empty files (optional upload)
-        }
-        return getFileSizeInMB(file) <= 5.0;
+        long maxFileSize = 5 * 1024 * 1024;
+        return file.getSize() <= maxFileSize;
+    }
+
+    public Path getFileStorageLocation() {
+        return baseUploadPath;
     }
 }

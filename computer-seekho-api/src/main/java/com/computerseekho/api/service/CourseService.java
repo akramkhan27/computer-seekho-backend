@@ -4,14 +4,41 @@ import com.computerseekho.api.dto.request.CourseCreateRequestDTO;
 import com.computerseekho.api.dto.request.CourseUpdateRequestDTO;
 import com.computerseekho.api.dto.response.CourseResponseDTO;
 import com.computerseekho.api.entity.Course;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 public interface CourseService {
 
-    CourseResponseDTO createCourse(CourseCreateRequestDTO dto);
+    CourseResponseDTO createCourseWithImage(
+            String courseName,
+            String courseDescription,
+            Integer courseDuration,
+            BigDecimal courseFees,
+            LocalDate courseFeesFrom,
+            LocalDate courseFeesTo,
+            String courseSyllabus,
+            String ageGrpType,
+            Integer videoId,
+            MultipartFile coverPhoto
+    );
 
-    CourseResponseDTO updateCourse(Integer courseId, CourseUpdateRequestDTO dto);
+    CourseResponseDTO updateCourseWithImage(
+            Integer courseId,
+            String courseName,
+            String courseDescription,
+            Integer courseDuration,
+            BigDecimal courseFees,
+            LocalDate courseFeesFrom,
+            LocalDate courseFeesTo,
+            String courseSyllabus,
+            String ageGrpType,
+            Integer videoId,
+            MultipartFile coverPhoto
+    );
+
 
     List<CourseResponseDTO> getAllCourses();
 
