@@ -32,36 +32,60 @@ public class FileController {
      * This is an alternative to static resource mapping
      * Use this if you need more control over file serving
      */
+//    @GetMapping("/staff/{filename:.+}")
+//    public ResponseEntity<Resource> serveFile(@PathVariable String filename) {
+//        try {
+//            // Load file as Resource
+//            Path filePath = fileStorageServices.getFileStorageLocation().resolve(filename).normalize();
+//            Resource resource = new UrlResource(filePath.toUri());
+//
+//            if (resource.exists() && resource.isReadable()) {
+//                // Determine content type
+//                String contentType = "image/jpeg"; // Default
+//                try {
+//                    contentType = java.nio.file.Files.probeContentType(filePath);
+//                    if (contentType == null) {
+//                        contentType = "application/octet-stream";
+//                    }
+//                } catch (IOException ex) {
+//                    // Use default
+//                }
+//
+//                return ResponseEntity.ok()
+//                        .contentType(MediaType.parseMediaType(contentType))
+//                        .header(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, must-revalidate")
+//                        .header(HttpHeaders.PRAGMA, "no-cache")
+//                        .header(HttpHeaders.EXPIRES, "0")
+//                        .body(resource);
+//            } else {
+//                return ResponseEntity.notFound().build();
+//            }
+//        } catch (MalformedURLException ex) {
+//            return ResponseEntity.badRequest().build();
+//        }
+//    }
+
+
     @GetMapping("/staff/{filename:.+}")
     public ResponseEntity<Resource> serveFile(@PathVariable String filename) {
         try {
-            // Load file as Resource
-            Path filePath = fileStorageServices.getFileStorageLocation().resolve(filename).normalize();
+            Path filePath = fileStorageServices.getFileStorageLocation()
+                    .resolve("staff")
+                    .resolve(filename)
+                    .normalize();
+
             Resource resource = new UrlResource(filePath.toUri());
 
             if (resource.exists() && resource.isReadable()) {
-                // Determine content type
-                String contentType = "image/jpeg"; // Default
-                try {
-                    contentType = java.nio.file.Files.probeContentType(filePath);
-                    if (contentType == null) {
-                        contentType = "application/octet-stream";
-                    }
-                } catch (IOException ex) {
-                    // Use default
-                }
-
                 return ResponseEntity.ok()
-                        .contentType(MediaType.parseMediaType(contentType))
-                        .header(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, must-revalidate")
-                        .header(HttpHeaders.PRAGMA, "no-cache")
-                        .header(HttpHeaders.EXPIRES, "0")
+                        .contentType(MediaType.IMAGE_JPEG)
                         .body(resource);
             } else {
                 return ResponseEntity.notFound().build();
             }
-        } catch (MalformedURLException ex) {
+        } catch (Exception ex) {
             return ResponseEntity.badRequest().build();
         }
     }
+
 }

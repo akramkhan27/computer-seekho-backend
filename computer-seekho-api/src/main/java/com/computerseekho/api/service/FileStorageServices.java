@@ -13,74 +13,72 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
+
 @Service
 public class FileStorageServices {
 
-    private final Path fileStorageLocation;
+    private final Path baseUploadPath;
 
     @Autowired
-    public FileStorageServices(FileStorageProperties fileStorageProperties) {
-        // Use an external directory for file storage (NOT inside src/main/resources)
-        // This ensures files are immediately accessible without restart
-        this.fileStorageLocation = Paths.get(fileStorageProperties.getUploadDir())
+    public FileStorageServices(FileStorageProperties properties) {
+        this.baseUploadPath = Paths.get(properties.getUploadDir())
                 .toAbsolutePath().normalize();
 
         try {
-            Files.createDirectories(this.fileStorageLocation);
-            System.out.println("✅ File storage directory created/verified at: " + this.fileStorageLocation);
+            Files.createDirectories(this.baseUploadPath);
+            System.out.println("✅ Upload base folder: " + this.baseUploadPath);
         } catch (Exception ex) {
-            throw new RuntimeException("Could not create the directory where the uploaded files will be stored.", ex);
+            throw new RuntimeException("Could not create upload directory", ex);
         }
     }
 
-    /**
-     * Store staff image with unique filename
-     */
-    public String storeStaffImage(MultipartFile file, String staffUsername) {
-        // Get original filename
-        String originalFileName = StringUtils.cleanPath(file.getOriginalFilename());
-
+    private String storeFile(MultipartFile file, String folder, String fileName) {
         try {
-            // Check if the file contains invalid characters
-            if (originalFileName.contains("..")) {
-                throw new RuntimeException("Invalid file path: " + originalFileName);
-            }
+            Path folderPath = baseUploadPath.resolve(folder);
+            Files.createDirectories(folderPath);
 
-            // Generate unique filename to avoid conflicts
-            String fileExtension = "";
-            if (originalFileName.contains(".")) {
-                fileExtension = originalFileName.substring(originalFileName.lastIndexOf("."));
-            }
-
-            // Create unique filename: staff_username_timestamp.ext
-            String uniqueFileName = "staff_" + staffUsername + "_" + System.currentTimeMillis() + fileExtension;
-
-            // Copy file to the target location (Replacing existing file with the same name)
-            Path targetLocation = this.fileStorageLocation.resolve(uniqueFileName);
+            Path targetLocation = folderPath.resolve(fileName);
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
 
-            System.out.println("✅ Image stored successfully: " + uniqueFileName);
+            return "/uploads/" + folder + "/" + fileName;
 
-            // Return the relative URL path (not full filesystem path)
-            return "/assets/staff/" + uniqueFileName;
-
-        } catch (IOException ex) {
-            throw new RuntimeException("Could not store file " + originalFileName + ". Please try again!", ex);
+        } catch (IOException e) {
+            throw new RuntimeException("File upload failed", e);
         }
     }
 
-    /**
-     * Validate file size (max 5MB)
-     */
+    // Staff image
+    public String storeStaffImage(MultipartFile file, String staffUsername) {
+        String extension = getExtension(file);
+        String fileName = "staff_" + staffUsername + "_" + System.currentTimeMillis() + extension;
+        return storeFile(file, "staff", fileName);
+    }
+
+    //Course image
+    public String storeCourseImage(MultipartFile file, String courseName) {
+        String extension = getExtension(file);
+        String fileName = "course_" + courseName.replaceAll("\\s+", "_") + "_" + System.currentTimeMillis() + extension;
+        return storeFile(file, "courses", fileName);
+    }
+
+    // Batch image
+    public String storeBatchImage(MultipartFile file, String batchName) {
+        String extension = getExtension(file);
+        String fileName = "batch_" + batchName.replaceAll("\\s+", "_") + "_" + System.currentTimeMillis() + extension;
+        return storeFile(file, "batches", fileName);
+    }
+
+    private String getExtension(MultipartFile file) {
+        String original = StringUtils.cleanPath(file.getOriginalFilename());
+        return original.contains(".") ? original.substring(original.lastIndexOf(".")) : "";
+    }
+
     public boolean isValidFileSize(MultipartFile file) {
-        long maxFileSize = 5 * 1024 * 1024; // 5MB in bytes
+        long maxFileSize = 5 * 1024 * 1024;
         return file.getSize() <= maxFileSize;
     }
 
-    /**
-     * Get file storage location
-     */
     public Path getFileStorageLocation() {
-        return fileStorageLocation;
+        return baseUploadPath;
     }
 }

@@ -6,9 +6,13 @@ import com.computerseekho.api.dto.response.CourseResponseDTO;
 import com.computerseekho.api.entity.Course;
 import com.computerseekho.api.repository.CourseRepository;
 import com.computerseekho.api.service.CourseService;
+import com.computerseekho.api.service.FileStorageServices;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -17,44 +21,90 @@ import java.util.stream.Collectors;
 public class CourseServiceImpl implements CourseService {
 
     private final CourseRepository courseRepository;
+    private final FileStorageServices fileStorageServices;
+
 
     @Override
-    public CourseResponseDTO createCourse(CourseCreateRequestDTO dto) {
+    public CourseResponseDTO createCourseWithImage(
+            String courseName,
+            String courseDescription,
+            Integer courseDuration,
+            BigDecimal courseFees,
+            LocalDate courseFeesFrom,
+            LocalDate courseFeesTo,
+            String courseSyllabus,
+            String ageGrpType,
+            Integer videoId,
+            MultipartFile coverPhoto
+    ) {
 
         Course course = new Course();
-        course.setCourseName(dto.getCourseName());
-        course.setCourseDescription(dto.getCourseDescription());
-        course.setCourseDuration(dto.getCourseDuration());
-        course.setCourseFees(dto.getCourseFees());
-        course.setCourseFeesFrom(dto.getCourseFeesFrom());
-        course.setCourseFeesTo(dto.getCourseFeesTo());
-        course.setCourseSyllabus(dto.getCourseSyllabus());
-        course.setAgeGrpType(dto.getAgeGrpType());
-        course.setCoverPhoto(dto.getCoverPhoto());
-        course.setVideoId(dto.getVideoId());
+        course.setCourseName(courseName);
+        course.setCourseDescription(courseDescription);
+        course.setCourseDuration(courseDuration);
+        course.setCourseFees(courseFees);
+        course.setCourseFeesFrom(courseFeesFrom);
+        course.setCourseFeesTo(courseFeesTo);
+        course.setCourseSyllabus(courseSyllabus);
+        course.setAgeGrpType(ageGrpType);
+        course.setVideoId(videoId);
+
+        String coverPhotoUrl = null;
+        if (coverPhoto != null && !coverPhoto.isEmpty()) {
+            coverPhotoUrl = fileStorageServices.storeCourseImage(coverPhoto, courseName);
+        }
+
+        course.setCoverPhoto(coverPhotoUrl);
 
         return mapToDTO(courseRepository.save(course));
     }
+
+
 
     @Override
-    public CourseResponseDTO updateCourse(Integer courseId, CourseUpdateRequestDTO dto) {
+    public CourseResponseDTO updateCourseWithImage(
+            Integer courseId,
+            String courseName,
+            String courseDescription,
+            Integer courseDuration,
+            BigDecimal courseFees,
+            LocalDate courseFeesFrom,
+            LocalDate courseFeesTo,
+            String courseSyllabus,
+            String ageGrpType,
+            Integer videoId,
+            MultipartFile coverPhoto
+    ) {
 
-        Course course = courseRepository.findById(courseId).orElseThrow();
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new RuntimeException("Course not found"));
 
-        course.setCourseName(dto.getCourseName());
-        course.setCourseDescription(dto.getCourseDescription());
-        course.setCourseDuration(dto.getCourseDuration());
-        course.setCourseFees(dto.getCourseFees());
-        course.setCourseFeesFrom(dto.getCourseFeesFrom());
-        course.setCourseFeesTo(dto.getCourseFeesTo());
-        course.setCourseSyllabus(dto.getCourseSyllabus());
-        course.setAgeGrpType(dto.getAgeGrpType());
-        course.setCourseIsActive(dto.getCourseIsActive());
-        course.setCoverPhoto(dto.getCoverPhoto());
-        course.setVideoId(dto.getVideoId());
+        course.setCourseName(courseName);
+        course.setCourseDescription(courseDescription);
+        course.setCourseDuration(courseDuration);
+        course.setCourseFees(courseFees);
+        course.setCourseFeesFrom(courseFeesFrom);
+        course.setCourseFeesTo(courseFeesTo);
+        course.setCourseSyllabus(courseSyllabus);
+        course.setAgeGrpType(ageGrpType);
+        course.setVideoId(videoId);
 
-        return mapToDTO(courseRepository.save(course));
+        // 🔥 Image update only if new image provided
+        if (coverPhoto != null && !coverPhoto.isEmpty()) {
+
+            // OPTIONAL: delete old image here
+
+            String imagePath = fileStorageServices.storeCourseImage(
+                    coverPhoto, courseName
+            );
+            course.setCoverPhoto(imagePath);
+        }
+
+        Course updated = courseRepository.save(course);
+        return mapToDTO(updated);
+
     }
+
 
     @Override
     public List<CourseResponseDTO> getAllCourses() {
